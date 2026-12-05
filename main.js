@@ -22,7 +22,7 @@ const K={
 
 window.krillionTools=K;
 
-const API_KEY="AQ.Ab8RN6KQ8jsak2CMEDfGVjFH8bOq6rlnWH6rBec9-aKaUaQ5NQ";
+const API_KEY="AQ.Ab8RN6LdbZXrO9_QEHlfDEn9PX6orirKOZitYNYKNS05O9zs-g";
 const MODEL="gemini-3.5-flash-lite";
 const nf=(...a)=>K.oldFetch.call(window,...a);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -167,8 +167,7 @@ function updateRound(data){
 }
 
 async function getAnswers(id,ticket){
- const url=
- `/api/krillion/answers?prompt=encodeURIComponent(id)&ticket={encodeURIComponent(ticket)}`;
+ const url = `/api/krillion/answers?prompt=encodeURIComponent(id)&ticket={encodeURIComponent(ticket)}`;
 
  for(let i=0;i<4;i++){
   if(!K.active)throw Error("Bookmarklet closed");
@@ -178,23 +177,34 @@ async function getAnswers(id,ticket){
    credentials:"same-origin"
   });
 
+  const body=await r.text();
+
   if(r.status===425){
-   const d=await r.json().catch(()=>({}));
+   let d={};
+   try{d=JSON.parse(body)}catch{}
 
    const wait=
     Math.min(60000,Math.max(0,Number(d.wait)||0))+250;
 
    setStatus(
-    `Prompt waiting • retry ${i+1}/4 in ${Math.ceil(wait/1000)}s`
+    `Waiting ${Math.ceil(wait/1000)}s • retry ${i+1}/4`
    );
 
    await sleep(wait);
    continue;
   }
 
-  if(!r.ok)throw Error("HTTP "+r.status);
+  if(!r.ok){
+   throw Error(`HTTP ${r.status}: ${body.slice(0,500)}`);
+  }
 
-  const d=await r.json();
+  let d;
+  try{
+   d=JSON.parse(body);
+  }catch{
+   throw Error("Invalid JSON response: "+body.slice(0,300));
+  }
+
   return d?.data??d;
  }
 
