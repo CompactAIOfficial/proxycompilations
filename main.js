@@ -1,6 +1,9 @@
 
 javascript:(()=>{
-if(window.krillionTools?.active){window.krillionTools.refresh();return;}
+if(window.krillionTools?.active){
+ window.krillionTools.refresh();
+ return;
+}
 
 const K={
  active:true,
@@ -22,8 +25,11 @@ const K={
 
 window.krillionTools=K;
 
+// Replace with a newly generated Gemini API key.
+// WARNING: A browser bookmarklet cannot keep this key secret.
 const API_KEY="AQ.Ab8RN6LdbZXrO9_QEHlfDEn9PX6orirKOZitYNYKNS05O9zs-g";
 const MODEL="gemini-3.5-flash-lite";
+
 const nf=(...a)=>K.oldFetch.call(window,...a);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
@@ -142,6 +148,7 @@ function updateRound(data){
  });
 
  if(signature===K.roundSignature)return;
+
  K.roundSignature=signature;
 
  const previous=selector.value;
@@ -167,7 +174,8 @@ function updateRound(data){
 }
 
 async function getAnswers(id,ticket){
- const url = `/api/krillion/answers?prompt=encodeURIComponent(id)&ticket={encodeURIComponent(ticket)}`;
+ const url =
+  `/api/krillion/answers?prompt=encodeURIComponent(id)&ticket={encodeURIComponent(ticket)}`;
 
  for(let i=0;i<4;i++){
   if(!K.active)throw Error("Bookmarklet closed");
@@ -270,6 +278,7 @@ reveal.onclick=async()=>{
   }else{
    try{
     const d=await getAnswers(p.id,ticket);
+
     const answers=Array.isArray(d?.answers)?d.answers:[];
     answers.sort((a,b)=>Number(b[0])-Number(a[0]));
 
@@ -297,6 +306,10 @@ reveal.onclick=async()=>{
 };
 
 async function askGemini(promptText){
+ if(!API_KEY||API_KEY==="PASTE_NEW_GEMINI_API_KEY_HERE"){
+  throw Error("Add your new Gemini API key first.");
+ }
+
  const instruction=
  `You are an expert at the game Krillion.
 
@@ -318,7 +331,7 @@ async function askGemini(promptText){
 
  Prompt: ${promptText}`;
 
- const r = await nf(
+ const r=await nf(
  `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
  {
   method:"POST",
